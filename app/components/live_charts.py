@@ -1,4 +1,4 @@
-"""B 实时生成的图表：图 12 单例特征雷达图、图 13 特征贡献条形图（Plotly）。"""
+"""B 实时生成的图表：图 12 单例特征雷达图、图 13 关键特征偏离条形图（Plotly）。"""
 import plotly.graph_objects as go
 
 from components.glossary import feature_label
@@ -35,7 +35,11 @@ def radar_figure(top, profile=None):
 
 
 def contribution_figure(top):
-    """条形长度 = z_score（>0 高于总体均值），悬停含原始值与全局重要度。"""
+    """图 13：条形长度 = z_score（>0 高于总体均值、<0 低于），悬停含原始取值与全局重要度。
+
+    函数名沿用 contribution_figure（契约旧称“特征贡献图”）；predict.py 不返回逐例贡献值，
+    页面标题已改为“关键特征偏离条形图（z-score）”，避免误导。
+    """
     raw = [str(t.get("feature", "")) for t in top]
     feats = [feature_label(x) for x in raw]
     z = [float(t.get("z_score", 0.0)) for t in top]

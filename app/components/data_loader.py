@@ -2,6 +2,7 @@
 import importlib
 import json
 
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -198,3 +199,56 @@ def group_profile():
         name: {"benign": float(benign_z[i]), "malignant": float(malignant_z[i])}
         for i, name in enumerate(names)
     }
+
+
+@st.cache_data
+def get_sample_case(kind):
+    """典型示例病例（"malignant" 或 "benign"）：标准化空间内距组均值最近的样本。"""
+    df = get_raw_data()
+    names = get_feature_names()
+    if df is None or not names or kind not in ("malignant", "benign"):
+        return {}
+    code = 0 if kind == "malignant" else 1
+    vals = df[names].to_numpy(dtype=float)
+    mu = vals.mean(axis=0)
+    sd = vals.std(axis=0, ddof=0)
+    z = (vals - mu) / np.where(sd == 0, 1.0, sd)
+    mask = df["diagnosis"].to_numpy() == code
+    if not mask.any():
+        return {}
+    group = z[mask]
+    dist = ((group - group.mean(axis=0)) ** 2).sum(axis=1)
+    row_idx = int(np.where(mask)[0][int(dist.argmin())])
+    return {name: float(vals[row_idx, j]) for j, name in enumerate(names)}
+
+
+@st.cache_data
+def explore_summary():
+    """特征探索页 KPI：显著特征数、PCA 前两主成分累计方差、强相关特征对；口径同 models/eda.py。"""
+    empty = {"n_features": 0, "n_significant": 0, "pca_var": None, "n_strong_pairs": 0}
+    df = get_raw_data()
+    names = get_feature_names()
+    if df is None or not names:
+        return empty
+    try:
+        from scipy.stats import mannwhitneyu
+        from sklearn.decomposition import PCA
+        from sklearn.preprocessing import StandardScaler
+
+        y = df["diagnosis"].to_numpy()
+        x = df[names].to_numpy(dtype=float)
+        n_sig = sum(
+            float(mannwhitneyu(x[y == 0, j], x[y == 1, j], alternative="two-sided").pvalue) < 0.05
+            for j in range(len(names))
+        )
+        pca = PCA(n_components=2, random_state=42).fit(StandardScaler().fit_transform(x))
+        corr = df[names].corr().abs().to_numpy()
+        iu = np.triu_indices(len(names), 1)
+        return {
+            "n_features": len(names),
+            "n_significant": int(n_sig),
+            "pca_var": float(pca.explained_variance_ratio_.sum()),
+            "n_strong_pairs": int((corr[iu] >= 0.9).sum()),
+        }
+    except Exception:
+        return empty
