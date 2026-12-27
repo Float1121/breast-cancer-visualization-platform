@@ -1,7 +1,6 @@
 [server]
 enableCORS = false
 enableXsrfProtection = false
-healthEndpoint = true
 
 [browser]
 gatherUsageStats = false

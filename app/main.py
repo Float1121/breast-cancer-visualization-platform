@@ -12,6 +12,8 @@ for _p in (ROOT, APP_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import os
+
 import streamlit as st
 
 st.set_page_config(
@@ -19,6 +21,35 @@ st.set_page_config(
     page_icon=":material/biotech:",
     layout="wide",
 )
+
+
+def _bridge_secrets():
+    """把 Streamlit Secrets 注入环境变量，供 explain_api 读取。
+
+    云端在 Secrets 面板填写 [llm] 段的 api_key / base_url / model；
+    本地未配置时跳过，接口自动回退本地模板。
+    """
+    try:
+        sec = st.secrets
+        mapping = {
+            "LLM_API_KEY": ("llm", "api_key"),
+            "LLM_BASE_URL": ("llm", "base_url"),
+            "LLM_MODEL": ("llm", "model"),
+        }
+        for env_key, (section, key) in mapping.items():
+            if os.environ.get(env_key):
+                continue
+            try:
+                val = sec.get(section, {}).get(key) if hasattr(sec, "get") else sec[section][key]
+            except Exception:
+                val = None
+            if val:
+                os.environ[env_key] = str(val)
+    except Exception:
+        pass
+
+
+_bridge_secrets()
 
 from views.evaluate import render as evaluate_page
 from views.explore import render as explore_page
