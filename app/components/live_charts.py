@@ -3,6 +3,9 @@ import plotly.graph_objects as go
 
 from components.glossary import feature_label
 
+# 与全站网页字体保持一致（styles.py 的 --font-sans）
+FONT_FAMILY = "Segoe UI, Microsoft YaHei, PingFang SC, Noto Sans SC, Helvetica Neue, Arial, sans-serif"
+
 
 def _closed(values):
     return list(values) + list(values[:1])
@@ -25,6 +28,7 @@ def radar_figure(top, profile=None):
     fig.add_trace(go.Scatterpolar(r=_closed(mal), theta=theta, name="恶性组均值"))
     fig.add_trace(go.Scatterpolar(r=_closed(ben), theta=theta, name="良性组均值"))
     fig.update_layout(
+        font=dict(family=FONT_FAMILY, size=13),
         polar=dict(radialaxis=dict(visible=True, title="z-score")),
         showlegend=True,
         legend=dict(orientation="h", yanchor="bottom", y=-0.18, xanchor="center", x=0.5),
@@ -56,6 +60,7 @@ def contribution_figure(top):
         ),
     ))
     fig.update_layout(
+        font=dict(family=FONT_FAMILY, size=13),
         xaxis_title="标准化值 z-score（>0 高于总体均值）",
         yaxis=dict(autorange="reversed"),
         margin=dict(l=50, r=30, t=30, b=40),

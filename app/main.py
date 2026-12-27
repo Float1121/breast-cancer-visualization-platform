@@ -20,7 +20,6 @@ st.set_page_config(
     layout="wide",
 )
 
-from components.data_loader import deliverables_status
 from views.evaluate import render as evaluate_page
 from views.explore import render as explore_page
 from views.literature import render as literature_page
@@ -38,14 +37,9 @@ PAGES = [
 nav = st.navigation(PAGES)
 
 with st.sidebar:
-    st.markdown("### 数据源状态")
-    status = deliverables_status()
-    ready = sum(1 for v in status.values() if v)
-    st.caption(f"A 交付物就绪：{ready}/{len(status)}")
-    if ready == len(status):
-        st.success("全部交付物已接入")
-    else:
-        missing = [k for k, v in status.items() if not v]
-        st.warning("缺失项使用占位：" + "、".join(missing[:6]))
+    if st.button("重新加载数据", width="stretch", help="清空缓存并重新读取 charts/、metrics.csv 与模型"):
+        st.cache_data.clear()
+        st.cache_resource.clear()
+        st.rerun()
 
 nav.run()

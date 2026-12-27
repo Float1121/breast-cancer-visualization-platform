@@ -157,14 +157,29 @@ def top_features(features, k=6):
         return placeholder_top_features(k)
 
 
-def explain(features, proba, top):
+def explain_with_source(features, proba, top):
+    """返回 (解读文本, 来源说明)：文本与本地模板一致时标为本地模板，否则标为大模型生成。"""
     mod = _import("api.explain_api")
     if mod is None:
-        return placeholder_explain(proba, top)
+        return placeholder_explain(proba, top), "占位文本（explain_api.py 未就绪）"
     try:
-        return mod.explain_case(features, proba, top)
+        text = mod.explain_case(features, proba, top)
     except Exception as exc:
-        return placeholder_explain(proba, top) + f"\n\n（解读接口调用失败：{exc}）"
+        return (
+            placeholder_explain(proba, top) + f"\n\n（解读接口调用失败：{exc}）",
+            "占位文本（解读接口调用失败）",
+        )
+    try:
+        template = mod._local_template(proba, top)
+        if str(text).strip() == str(template).strip():
+            return text, "本地模板（未配置 LLM_API_KEY / LLM_BASE_URL，或大模型调用失败自动回退）"
+    except Exception:
+        pass
+    return text, "大模型生成"
+
+
+def explain(features, proba, top):
+    return explain_with_source(features, proba, top)[0]
 
 
 def feature_stats():
