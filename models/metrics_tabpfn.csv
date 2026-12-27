@@ -1,0 +1,2 @@
+﻿model,train_accuracy,test_accuracy,accuracy,roc_auc,precision,recall,f1,specificity,cv_accuracy_mean,cv_accuracy_std,cv_auc_mean,cv_auc_std,train_time,best_params,note
+TabPFNv2,,0.9736842105263158,0.9736842105263158,0.998015873015873,1.0,0.9285714285714286,0.9629629629629629,1.0,0.9780219780219779,0.006950060791578866,0.9986584107327141,0.001011141276690685,17.1074,"{""n_estimators"": 1, ""device"": ""cpu"", ""tuning"": ""none""}","zero-shot inference, isolated env, NOT in model selection"
