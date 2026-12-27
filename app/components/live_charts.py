@@ -1,6 +1,8 @@
 """B 实时生成的图表：图 12 单例特征雷达图、图 13 特征贡献条形图（Plotly）。"""
 import plotly.graph_objects as go
 
+from components.glossary import feature_label
+
 
 def _closed(values):
     return list(values) + list(values[:1])
@@ -9,10 +11,11 @@ def _closed(values):
 def radar_figure(top, profile=None):
     """top: get_top_features 返回列表；profile: group_profile() 结果。"""
     profile = profile or {}
-    feats = [str(t.get("feature", "")) for t in top]
+    raw = [str(t.get("feature", "")) for t in top]
+    feats = [feature_label(x) for x in raw]
     case_z = [float(t.get("z_score", 0.0)) for t in top]
-    mal = [float(profile.get(f, {}).get("malignant", 0.0)) for f in feats]
-    ben = [float(profile.get(f, {}).get("benign", 0.0)) for f in feats]
+    mal = [float(profile.get(x, {}).get("malignant", 0.0)) for x in raw]
+    ben = [float(profile.get(x, {}).get("benign", 0.0)) for x in raw]
     theta = _closed(feats)
 
     fig = go.Figure()
@@ -33,7 +36,8 @@ def radar_figure(top, profile=None):
 
 def contribution_figure(top):
     """条形长度 = z_score（>0 高于总体均值），悬停含原始值与全局重要度。"""
-    feats = [str(t.get("feature", "")) for t in top]
+    raw = [str(t.get("feature", "")) for t in top]
+    feats = [feature_label(x) for x in raw]
     z = [float(t.get("z_score", 0.0)) for t in top]
     colors = ["#ef4444" if v >= 0 else "#3b82f6" for v in z]
     custom = [

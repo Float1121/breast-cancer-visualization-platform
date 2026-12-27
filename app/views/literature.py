@@ -48,6 +48,15 @@ def render():
         ("KNN", "F1", "97.16%", _pct(metrics, "KNN", "f1")),
         ("LogisticRegression", "测试准确率", "97.37%", _pct(metrics, "LogisticRegression", "test_accuracy")),
     ]
+    MODEL_CN = {
+        "LogisticRegression": "逻辑回归",
+        "KNN": "K 近邻",
+        "SVC": "支持向量机",
+        "RandomForest": "随机森林",
+        "XGBoost": "梯度提升树",
+        "MLP": "多层感知机",
+    }
+    lit_rows = [(MODEL_CN.get(m, m), *rest) for m, *rest in lit_rows]
     table = pd.DataFrame(lit_rows, columns=["模型", "指标", "文献（Ahmed 2025 Table 4）", "本系统"])
     st.subheader("文献指标对照")
     st.dataframe(table, hide_index=True, width="stretch")

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "breastcancer.csv"
 CHART_DIR = ROOT / "charts"
 DOC_DIR = ROOT / "docs"
+from feature_labels import feature_label
 FEATURE_GROUPS = [
     "radius", "texture", "perimeter", "area", "smoothness",
     "compactness", "concavity", "concave points", "symmetry",
@@ -62,6 +63,8 @@ def main():
     # 02 代表性特征分组箱线图
     picked = ["mean radius", "mean texture", "mean area",
               "mean concavity", "worst radius", "worst smoothness"]
+    picked_cn = ["半径均值", "纹理均值", "面积均值",
+                 "凹度均值", "最差半径", "最差光滑度"]
     plt.figure(figsize=(11, 7))
     for i, col in enumerate(picked, 1):
         plt.subplot(2, 3, i)
@@ -70,7 +73,7 @@ def main():
         plt.boxplot([g0.values, g1.values], tick_labels=["恶性", "良性"],
                     showfliers=False, patch_artist=True,
                     boxprops=dict(facecolor="#dbeafe"))
-        plt.title(col, fontsize=10)
+        plt.title(f"{picked_cn[i - 1]}（{picked[i - 1]}）", fontsize=10)
         plt.grid(axis="y", alpha=0.3)
     plt.suptitle("代表性核形态特征的良恶性分布对比", fontsize=13)
     save_fig("02_feature_boxplots.png")
@@ -79,9 +82,10 @@ def main():
     corr = df[features].corr()
     plt.figure(figsize=(11, 9))
     im = plt.imshow(corr.values, cmap="RdBu_r", vmin=-1, vmax=1)
-    plt.xticks(range(30), features, rotation=90, fontsize=6)
-    plt.yticks(range(30), features, fontsize=6)
-    plt.colorbar(im, fraction=0.046, label="Pearson 相关系数")
+    labels = [feature_label(c) for c in features]
+    plt.xticks(range(30), labels, rotation=90, fontsize=6)
+    plt.yticks(range(30), labels, fontsize=6)
+    plt.colorbar(im, fraction=0.046, label="皮尔逊相关系数")
     plt.title("30 个特征的相关性热图")
     save_fig("03_correlation_heatmap.png")
 
@@ -94,10 +98,12 @@ def main():
     logp = pd.Series({k: -np.log10(max(v, 1e-300)) for k, v in pvals.items()})
     logp = logp.sort_values(ascending=False)
     plt.figure(figsize=(9, 8))
+    ylabels = [feature_label(x) for x in logp.index[::-1]]
     plt.barh(logp.index[::-1], logp.values[::-1], color="#3b82f6")
+    plt.yticks(range(len(ylabels)), ylabels, fontsize=7)
     plt.axvline(-np.log10(0.05), color="#ef4444", linestyle="--",
                 linewidth=1, label="p=0.05")
-    plt.xlabel("-log10(p)   Mann-Whitney U 双侧检验")
+    plt.xlabel("-log10(p)   曼-惠特尼 U 检验（双侧）")
     plt.title("30 个特征的良恶性组间差异显著性")
     plt.legend()
     plt.grid(axis="x", alpha=0.3)
@@ -114,7 +120,7 @@ def main():
                 label="恶性", color="#f87171")
     plt.xlabel(f"PC1（解释方差 {pca.explained_variance_ratio_[0]*100:.1f}%）")
     plt.ylabel(f"PC2（解释方差 {pca.explained_variance_ratio_[1]*100:.1f}%）")
-    plt.title("标准化后 30 维特征的 PCA 降维散点图")
+    plt.title("标准化后 30 维特征的主成分分析（PCA）降维散点图")
     plt.legend()
     plt.grid(alpha=0.3)
     save_fig("05_pca_scatter.png")

@@ -23,6 +23,7 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import GridSearchCV, StratifiedKFold, cross_validate, train_test_split
 from sklearn.neighbors import KNeighborsClassifier
+from feature_labels import feature_label
 from sklearn.neural_network import MLPClassifier
 from sklearn.inspection import permutation_importance
 from sklearn.pipeline import Pipeline
@@ -176,20 +177,28 @@ def make_charts(metrics, fitted, probs, cv_aucs, best_model, best_name,
     )
     order = np.argsort(imp.importances_mean)[-15:][::-1]
     plt.figure(figsize=(9, 6))
+    ylabels = [feature_label(features[i]) for i in order][::-1]
     plt.barh([features[i] for i in order][::-1],
              imp.importances_mean[order][::-1],
              xerr=imp.importances_std[order][::-1], color="#3b82f6")
+    plt.yticks(range(len(ylabels)), ylabels, fontsize=8)
     plt.xlabel("AUC 下降量")
     plt.title("特征全局重要度排行（Top 15，置换重要度）")
     save_fig("06_feature_importance.png")
 
-    # 07 交叉验证 AUC 箱线图
-    plt.figure(figsize=(9, 5))
-    plt.boxplot([cv_aucs[m] for m in metrics["model"]],
-                tick_labels=list(metrics["model"]))
+    # 07 交叉验证 AUC 箱线图（y 轴聚焦，叠加每折散点）
+    plt.figure(figsize=(9, 5.5))
+    data = [cv_aucs[m] for m in metrics["model"]]
+    bp = plt.boxplot(data, tick_labels=list(metrics["model"]),
+                     patch_artist=True,
+                     boxprops=dict(facecolor="#dbeafe", alpha=0.8))
+    rng = np.random.default_rng(SEED)
+    for i, vals in enumerate(data, 1):
+        jitter = rng.normal(0, 0.04, len(vals))
+        plt.scatter(i + jitter, vals, s=22, color="#3b82f6", zorder=3, alpha=0.9)
     plt.ylabel("5 折交叉验证 ROC-AUC")
-    plt.title("各模型分层 5 折交叉验证 ROC-AUC 分布")
-    plt.ylim(0, 1.02)
+    plt.title("各模型分层 5 折交叉验证 ROC-AUC 分布（y 轴聚焦差异区域）")
+    plt.ylim(0.90, 1.01)
     plt.grid(axis="y", alpha=0.3)
     save_fig("07_cv_auc_box.png")
 
@@ -211,7 +220,8 @@ def make_charts(metrics, fitted, probs, cv_aucs, best_model, best_name,
     plt.figure(figsize=(8, 7))
     for name in metrics["model"]:
         fpr, tpr, _ = roc_curve(y_test, probs[name])
-        plt.plot(fpr, tpr, label=f"{name} (AUC={roc_auc_score(y_test, probs[name]):.4f})")
+        plt.plot(fpr, tpr, linewidth=1.6,
+                 label=f"{name} (AUC={roc_auc_score(y_test, probs[name]):.4f})")
     plt.plot([0, 1], [0, 1], "k--", linewidth=0.8)
     plt.xlabel("假阳性率")
     plt.ylabel("真阳性率")
