@@ -10,6 +10,7 @@ from components.data_loader import (
     predict,
     top_features,
 )
+from components.glossary import feature_label
 from components.live_charts import contribution_figure, radar_figure
 from components.ui import render_header
 
@@ -32,6 +33,7 @@ def render():
 
     with st.form("case_form", border=True):
         st.markdown("**输入 30 项特征**（默认值为数据集均值，可按病例逐项修改）")
+        st.caption("特征名格式：中文（英文），如 半径均值（mean radius）。")
         cols = st.columns(3)
         inputs = {}
         for i, name in enumerate(names):
@@ -39,7 +41,7 @@ def render():
             step = (hi - lo) / 100 if hi > lo else 0.001
             with cols[i % 3]:
                 inputs[name] = st.number_input(
-                    name,
+                    feature_label(name),
                     min_value=float(lo),
                     max_value=float(hi),
                     value=float(st.session_state["case_features"].get(name, mean)),

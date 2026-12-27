@@ -22,6 +22,16 @@ RENAME = {
     "train_time": "训练耗时(s)",
 }
 
+# 模型名中英对照（图表与论文保留英文模型名，页面表格附加中文说明）
+MODEL_CN = {
+    "LogisticRegression": "逻辑回归",
+    "KNN": "K 近邻",
+    "SVC": "支持向量机",
+    "RandomForest": "随机森林",
+    "XGBoost": "梯度提升树",
+    "MLP": "多层感知机",
+}
+
 
 def _display_table(metrics):
     cols = [c for c in RENAME if c in metrics.columns]
@@ -29,7 +39,9 @@ def _display_table(metrics):
     for col in cols:
         if col != "model":
             df[col] = pd.to_numeric(df[col], errors="coerce").round(4)
-    return df.rename(columns=RENAME)
+    df = df.rename(columns=RENAME)
+    df["模型"] = df["模型"].map(lambda m: f"{MODEL_CN.get(m, m)}（{m}）")
+    return df
 
 
 def render():
